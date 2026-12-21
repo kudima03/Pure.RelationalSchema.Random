@@ -1,3 +1,4 @@
+using Pure.Primitives.Number;
 using Pure.RelationalSchema.Abstractions.Column;
 using Pure.RelationalSchema.Abstractions.ForeignKey;
 using Pure.RelationalSchema.Abstractions.Table;
@@ -8,7 +9,11 @@ using Random = System.Random;
 
 public sealed record RandomForeignKey : IForeignKey
 {
+    private readonly Lazy<ITable> _lazyReferencingTable;
+
     private readonly Lazy<IEnumerable<IColumn>> _lazyReferencingColumns;
+
+    private readonly Lazy<ITable> _lazyReferencedTable;
 
     private readonly Lazy<IEnumerable<IColumn>> _lazyReferencedColumns;
 
@@ -17,10 +22,13 @@ public sealed record RandomForeignKey : IForeignKey
 
     public RandomForeignKey(Random random)
         : this(
-            new RandomTable(random),
-            new RandomColumnsCollection(random),
-            new RandomTable(random),
-            new RandomColumnsCollection(random)
+            new RandomRelatedTables(
+                new RandomUniqueNames(new UShort(2), random).Select(name =>
+                    new RandomTable(name, new RandomColumnsCollection(random), random)
+                ),
+                [(0, 1)],
+                random
+            )
         )
     { }
 
@@ -30,7 +38,6 @@ public sealed record RandomForeignKey : IForeignKey
         RandomTable randomReferencedTable,
         RandomColumnsCollection randomReferencedColumns
     )
-
         : this(
             randomReferencingTable,
             // Stryker disable once linq
@@ -48,31 +55,43 @@ public sealed record RandomForeignKey : IForeignKey
         IEnumerable<IColumn> referencedColumns
     )
         : this(
-            referencingTable,
+            new Lazy<ITable>(() => referencingTable),
             new Lazy<IEnumerable<IColumn>>(referencingColumns.ToArray),
-            referencedTable,
+            new Lazy<ITable>(() => referencedTable),
             new Lazy<IEnumerable<IColumn>>(referencedColumns.ToArray)
         )
     { }
 
-    internal RandomForeignKey(
-        ITable referencingTable,
+    private RandomForeignKey(RandomRelatedTables relatedTables)
+        : this(new Lazy<IForeignKey>(() => relatedTables.ForeignKeys.ToArray()[0])) { }
+
+    private RandomForeignKey(Lazy<IForeignKey> foreignKey)
+        : this(
+            new Lazy<ITable>(() => foreignKey.Value.ReferencingTable),
+            new Lazy<IEnumerable<IColumn>>(() => foreignKey.Value.ReferencingColumns),
+            new Lazy<ITable>(() => foreignKey.Value.ReferencedTable),
+            new Lazy<IEnumerable<IColumn>>(() => foreignKey.Value.ReferencedColumns)
+        )
+    { }
+
+    private RandomForeignKey(
+        Lazy<ITable> referencingTable,
         Lazy<IEnumerable<IColumn>> referencingColumns,
-        ITable referencedTable,
+        Lazy<ITable> referencedTable,
         Lazy<IEnumerable<IColumn>> referencedColumns
     )
     {
-        ReferencingTable = referencingTable;
+        _lazyReferencingTable = referencingTable;
         _lazyReferencingColumns = referencingColumns;
-        ReferencedTable = referencedTable;
+        _lazyReferencedTable = referencedTable;
         _lazyReferencedColumns = referencedColumns;
     }
 
-    public ITable ReferencingTable { get; }
+    public ITable ReferencingTable => _lazyReferencingTable.Value;
 
     public IEnumerable<IColumn> ReferencingColumns => _lazyReferencingColumns.Value;
 
-    public ITable ReferencedTable { get; }
+    public ITable ReferencedTable => _lazyReferencedTable.Value;
 
     public IEnumerable<IColumn> ReferencedColumns => _lazyReferencedColumns.Value;
 

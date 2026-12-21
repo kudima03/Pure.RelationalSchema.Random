@@ -14,42 +14,24 @@ using Random = System.Random;
 
 public sealed record RandomSchemasCollection : IEnumerable<ISchema>
 {
-    private readonly INumber<ushort> _count;
-
-    private readonly IEnumerable<IString> _names;
-
-    private readonly IEnumerable<IEnumerable<ITable>> _tables;
-
-    private readonly IEnumerable<IEnumerable<IForeignKey>> _foreignKeys;
+    private readonly IEnumerable<ISchema> _schemas;
 
     public RandomSchemasCollection()
         : this(Random.Shared) { }
 
     public RandomSchemasCollection(Random random)
-        : this(new RandomUShort(new MinUshort(), new UShort(10), random), random) { }
+        : this(new RandomUShort(new UShort(1), new UShort(10), random), random) { }
 
     public RandomSchemasCollection(INumber<ushort> count)
         : this(count, Random.Shared) { }
 
     public RandomSchemasCollection(INumber<ushort> count, Random random)
         : this(
-            count,
-            new RandomStringCollection(
-                count,
-                new RandomUShortCollection(
-                    count,
-                    new MinUshort(),
-                    new UShort(100),
-                    random
-                ),
+            new RandomUniqueNames(count, random).Select(name => new RandomSchema(
+                name,
+                new RandomTablesCollection(random),
                 random
-            ),
-            Enumerable
-                .Range(0, count.NumberValue)
-                .Select(_ => new RandomTablesCollection(count, random)),
-            Enumerable
-                .Range(0, count.NumberValue)
-                .Select(_ => new RandomForeignKeysCollection(count, random))
+            ))
         )
     { }
 
@@ -59,54 +41,52 @@ public sealed record RandomSchemasCollection : IEnumerable<ISchema>
         IEnumerable<RandomTablesCollection> randomTables,
         IEnumerable<RandomForeignKeysCollection> randomForeignKeys
     )
-        // Stryker disable once linq
-        : this(
-            count,
-            randomNames.AsEnumerable(),
-            randomTables.AsEnumerable(),
-            randomForeignKeys.AsEnumerable()
-        )
-    { }
+        : this(Zip(count, randomNames, randomTables, randomForeignKeys)) { }
 
-    private RandomSchemasCollection(
+    private RandomSchemasCollection(IEnumerable<ISchema> schemas)
+    {
+        _schemas = schemas;
+    }
+
+    public IEnumerator<ISchema> GetEnumerator()
+    {
+        return _schemas.GetEnumerator();
+    }
+
+    IEnumerator IEnumerable.GetEnumerator()
+    {
+        return GetEnumerator();
+    }
+
+    private static IEnumerable<ISchema> Zip(
         INumber<ushort> count,
         IEnumerable<IString> names,
         IEnumerable<IEnumerable<ITable>> tables,
         IEnumerable<IEnumerable<IForeignKey>> foreignKeys
     )
     {
-        _count = count;
-        _names = names;
-        _tables = tables;
-        _foreignKeys = foreignKeys;
-    }
+        using IEnumerator<IString> namesEnumerator = names.GetEnumerator();
 
-    public IEnumerator<ISchema> GetEnumerator()
-    {
-        using IEnumerator<IString> namesEnumerator = _names.GetEnumerator();
-
-        using IEnumerator<IEnumerable<ITable>> tablesEnumerator = _tables.GetEnumerator();
+        using IEnumerator<IEnumerable<ITable>> tablesEnumerator = tables.GetEnumerator();
 
         using IEnumerator<IEnumerable<IForeignKey>> foreignKeysEnumerator =
-            _foreignKeys.GetEnumerator();
+            foreignKeys.GetEnumerator();
 
-        for (int i = 0; i < _count.NumberValue; i++)
+        for (int i = 0; i < count.NumberValue; i++)
         {
             yield return !namesEnumerator.MoveNext()
             || !tablesEnumerator.MoveNext()
             || !foreignKeysEnumerator.MoveNext()
-                ? throw new ArgumentException()
+                ? throw new ArgumentException(
+                    "Fewer names, tables or foreign keys than count.",
+                    nameof(count)
+                )
                 : new RandomSchema(
                     namesEnumerator.Current,
                     tablesEnumerator.Current,
                     foreignKeysEnumerator.Current
                 );
         }
-    }
-
-    IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
     }
 
     public bool Equals(RandomSchemasCollection? other)

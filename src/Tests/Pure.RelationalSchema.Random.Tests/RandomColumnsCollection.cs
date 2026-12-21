@@ -11,11 +11,13 @@ using Random = System.Random;
 public sealed record RandomColumnsCollectionTests
 {
     [Fact]
-    public void DefaultConstructorProduceLessThan100Values()
+    public void DefaultConstructorProduce1To9Values()
     {
-        IEnumerable<IColumn> randoms = new RandomColumnsCollection();
+        IEnumerable<int> counts = Enumerable
+            .Range(0, 300)
+            .Select(_ => new RandomColumnsCollection().Count());
 
-        Assert.True(randoms.Count() < 10);
+        Assert.Equal(Enumerable.Range(1, 9), counts.Distinct().Order());
     }
 
     [Fact]
@@ -105,6 +107,31 @@ public sealed record RandomColumnsCollectionTests
         );
 
         _ = Assert.Throws<ArgumentException>(() => randomColumns.Count());
+    }
+
+    [Fact]
+    public void ProduceValidColumns()
+    {
+        Assert.All(Enumerable.Range(0, 300), seed =>
+            StructuralRules.AssertColumns(new RandomColumnsCollection(new Random(seed)))
+        );
+    }
+
+    [Fact]
+    public void ProduceUniqueNamesForLargeCount()
+    {
+        IEnumerable<IColumn> columns = new RandomColumnsCollection(
+            new UShort(5000),
+            new Random(1)
+        );
+
+        StructuralRules.AssertColumns(columns);
+    }
+
+    [Fact]
+    public void ProduceEmptyCollectionFromZeroCount()
+    {
+        Assert.Empty(new RandomColumnsCollection(new UShort(0)));
     }
 
     [Fact]

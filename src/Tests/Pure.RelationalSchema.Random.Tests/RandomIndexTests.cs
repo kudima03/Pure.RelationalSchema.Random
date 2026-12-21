@@ -80,6 +80,22 @@ public sealed record RandomIndexTests
     }
 
     [Fact]
+    public void ProduceColumns()
+    {
+        Assert.All(Enumerable.Range(0, 300), seed =>
+            StructuralRules.AssertColumns(new RandomIndex(new Random(seed)).Columns)
+        );
+    }
+
+    [Fact]
+    public void DefaultConstructorProduceColumns()
+    {
+        Assert.All(Enumerable.Range(0, 100), _ =>
+            StructuralRules.AssertColumns(new RandomIndex().Columns)
+        );
+    }
+
+    [Fact]
     public void ThrowsExceptionOnEquals()
     {
         _ = Assert.Throws<NotSupportedException>(() =>

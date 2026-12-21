@@ -118,6 +118,65 @@ public sealed record RandomForeignKeyTests
     }
 
     [Fact]
+    public void ProduceValidForeignKeys()
+    {
+        Assert.All(Enumerable.Range(0, 300), seed =>
+            StructuralRules.AssertStandaloneForeignKey(
+                new RandomForeignKey(new Random(seed))
+            )
+        );
+    }
+
+    [Fact]
+    public void DefaultConstructorProduceValidForeignKeys()
+    {
+        Assert.All(Enumerable.Range(0, 100), _ =>
+            StructuralRules.AssertStandaloneForeignKey(new RandomForeignKey())
+        );
+    }
+
+    [Fact]
+    public void ProduceForeignKeysOfEverySize()
+    {
+        IForeignKey[] foreignKeys =
+        [
+            .. Enumerable
+                .Range(0, 300)
+                .Select(seed => new RandomForeignKey(new Random(seed))),
+        ];
+
+        Assert.Contains(foreignKeys, x =>
+            x.ReferencedTable.Columns.Count() > 1
+            && x.ReferencedColumns.Count() == x.ReferencedTable.Columns.Count()
+        );
+        Assert.Contains(foreignKeys, x =>
+            x.ReferencedTable.Columns.Count() > 1 && x.ReferencedColumns.Count() == 1
+        );
+    }
+
+    [Fact]
+    public void ProduceReferencedColumnsInRandomOrder()
+    {
+        Assert.Contains(
+            Enumerable
+                .Range(0, 100)
+                .Select(seed => new RandomForeignKey(new Random(seed))),
+            x =>
+                !x
+                    .ReferencedTable.Columns.Where(column =>
+                        x.ReferencedColumns.Contains(
+                            column,
+                            ReferenceEqualityComparer.Instance
+                        )
+                    )
+                    .SequenceEqual(
+                        x.ReferencedColumns,
+                        ReferenceEqualityComparer.Instance
+                    )
+        );
+    }
+
+    [Fact]
     public void ThrowsExceptionOnEquals()
     {
         _ = Assert.Throws<NotSupportedException>(() =>
