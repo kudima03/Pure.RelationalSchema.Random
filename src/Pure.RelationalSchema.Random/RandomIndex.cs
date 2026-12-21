@@ -12,7 +12,7 @@ public sealed record RandomIndex : IIndex
     private readonly Lazy<IEnumerable<IColumn>> _lazyColumns;
 
     public RandomIndex()
-        : this(new Random()) { }
+        : this(Random.Shared) { }
 
     public RandomIndex(Random random)
         : this(new RandomBool(random), new RandomColumnsCollection(random)) { }
