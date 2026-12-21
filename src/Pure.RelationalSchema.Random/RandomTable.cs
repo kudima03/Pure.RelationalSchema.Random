@@ -93,6 +93,11 @@ public sealed record RandomTable : ITable
 
     public IEnumerable<IIndex> Indexes => _lazyIndexes.Value;
 
+    public bool Equals(RandomTable? other)
+    {
+        throw new NotSupportedException();
+    }
+
     public override int GetHashCode()
     {
         throw new NotSupportedException();

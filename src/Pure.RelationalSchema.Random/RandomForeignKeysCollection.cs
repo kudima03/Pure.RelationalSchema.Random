@@ -112,6 +112,11 @@ public sealed record RandomForeignKeysCollection : IEnumerable<IForeignKey>
         return GetEnumerator();
     }
 
+    public bool Equals(RandomForeignKeysCollection? other)
+    {
+        throw new NotSupportedException();
+    }
+
     public override int GetHashCode()
     {
         throw new NotSupportedException();

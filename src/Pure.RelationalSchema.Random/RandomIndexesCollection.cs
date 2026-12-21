@@ -79,6 +79,11 @@ public sealed record RandomIndexesCollection : IEnumerable<IIndex>
         return GetEnumerator();
     }
 
+    public bool Equals(RandomIndexesCollection? other)
+    {
+        throw new NotSupportedException();
+    }
+
     public override int GetHashCode()
     {
         throw new NotSupportedException();

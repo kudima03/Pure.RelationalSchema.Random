@@ -76,6 +76,11 @@ public sealed record RandomForeignKey : IForeignKey
 
     public IEnumerable<IColumn> ReferencedColumns => _lazyReferencedColumns.Value;
 
+    public bool Equals(RandomForeignKey? other)
+    {
+        throw new NotSupportedException();
+    }
+
     public override int GetHashCode()
     {
         throw new NotSupportedException();

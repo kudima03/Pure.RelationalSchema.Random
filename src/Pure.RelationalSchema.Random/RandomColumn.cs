@@ -49,6 +49,11 @@ public sealed record RandomColumn : IColumn
 
     public IColumnType Type { get; }
 
+    public bool Equals(RandomColumn? other)
+    {
+        throw new NotSupportedException();
+    }
+
     public override int GetHashCode()
     {
         throw new NotSupportedException();

@@ -124,6 +124,11 @@ public sealed record RandomTablesCollection : IEnumerable<ITable>
         return GetEnumerator();
     }
 
+    public bool Equals(RandomTablesCollection? other)
+    {
+        throw new NotSupportedException();
+    }
+
     public override int GetHashCode()
     {
         throw new NotSupportedException();

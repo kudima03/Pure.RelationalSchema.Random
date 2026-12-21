@@ -32,6 +32,11 @@ public sealed record RandomColumnType : IColumnType
 
     public IString Name { get; }
 
+    public bool Equals(RandomColumnType? other)
+    {
+        throw new NotSupportedException();
+    }
+
     public override int GetHashCode()
     {
         throw new NotSupportedException();

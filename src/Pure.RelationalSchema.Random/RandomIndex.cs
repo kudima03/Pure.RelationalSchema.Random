@@ -36,6 +36,11 @@ public sealed record RandomIndex : IIndex
 
     public IEnumerable<IColumn> Columns => _lazyColumns.Value;
 
+    public bool Equals(RandomIndex? other)
+    {
+        throw new NotSupportedException();
+    }
+
     public override int GetHashCode()
     {
         throw new NotSupportedException();

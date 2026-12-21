@@ -70,6 +70,11 @@ public sealed record RandomColumnTypesCollection : IEnumerable<IColumnType>
         return GetEnumerator();
     }
 
+    public bool Equals(RandomColumnTypesCollection? other)
+    {
+        throw new NotSupportedException();
+    }
+
     public override int GetHashCode()
     {
         throw new NotSupportedException();

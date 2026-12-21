@@ -109,6 +109,11 @@ public sealed record RandomSchemasCollection : IEnumerable<ISchema>
         return GetEnumerator();
     }
 
+    public bool Equals(RandomSchemasCollection? other)
+    {
+        throw new NotSupportedException();
+    }
+
     public override int GetHashCode()
     {
         throw new NotSupportedException();

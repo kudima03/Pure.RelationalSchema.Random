@@ -121,6 +121,11 @@ public sealed record RandomSchema : ISchema
 
     public IEnumerable<IForeignKey> ForeignKeys => _foreignKeys.Value;
 
+    public bool Equals(RandomSchema? other)
+    {
+        throw new NotSupportedException();
+    }
+
     public override int GetHashCode()
     {
         throw new NotSupportedException();
