@@ -18,10 +18,13 @@
     <PackageProjectUrl>https://github.com/kudima03/Pure.RelationalSchema.Random</PackageProjectUrl>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Pure.Primitives.Random" Version="0.10.0" />
+    <PackageReference Include="Pure.Primitives.Random" Version="1.0.0" />
     <PackageReference Include="Pure.RelationalSchema.Abstractions" Version="1.3.0" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pure.RelationalSchema.Random.Tests" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,6 @@
 using Pure.HashCodes;
+using Pure.Primitives.Number;
+using Pure.Primitives.Random.String;
 using Pure.RelationalSchema.Abstractions.ColumnType;
 using Pure.RelationalSchema.HashCodes;
 
@@ -9,13 +11,13 @@ using Random = System.Random;
 public sealed record RandomColumnTypeTests
 {
     [Fact]
-    public void DefaultConstructorProduceNameLessThan100Symbols()
+    public void DefaultConstructorProduceNameOf1To9Symbols()
     {
-        IEnumerable<IColumnType> columnType = Enumerable
-            .Range(0, 100)
-            .Select(_ => new RandomColumnType());
+        IEnumerable<int> lengths = Enumerable
+            .Range(0, 300)
+            .Select(_ => new RandomColumnType().Name.TextValue.Length);
 
-        Assert.True(columnType.All(x => x.Name.TextValue.Length < 10));
+        Assert.Equal(Enumerable.Range(1, 9), lengths.Distinct().Order());
     }
 
     [Fact]
@@ -73,6 +75,40 @@ public sealed record RandomColumnTypeTests
                 .Select(x => new ColumnTypeHash(x))
                 .Distinct(new DeterminedHashEqualityComparer())
                 .Count()
+        );
+    }
+
+    [Fact]
+    public void ProduceNameOf1To9SymbolsFromRandom()
+    {
+        IEnumerable<int> lengths = Enumerable
+            .Range(0, 300)
+            .Select(seed => new RandomColumnType(new Random(seed)).Name.TextValue.Length);
+
+        Assert.Equal(Enumerable.Range(1, 9), lengths.Distinct().Order());
+    }
+
+    [Fact]
+    public void InitializeFromRandomName()
+    {
+        RandomString name = new RandomString(new UShort(5));
+
+        Assert.Same(name, new RandomColumnType(name).Name);
+    }
+
+    [Fact]
+    public void ThrowsExceptionOnEquals()
+    {
+        _ = Assert.Throws<NotSupportedException>(() =>
+            new RandomColumnType().Equals(new RandomColumnType())
+        );
+    }
+
+    [Fact]
+    public void ThrowsExceptionOnEqualsWithAnotherType()
+    {
+        _ = Assert.Throws<NotSupportedException>(() =>
+            new RandomColumnType().Equals(new object())
         );
     }
 

@@ -12,38 +12,19 @@ using Random = System.Random;
 
 public sealed record RandomForeignKeysCollection : IEnumerable<IForeignKey>
 {
-    private readonly INumber<ushort> _count;
-
-    private readonly IEnumerable<ITable> _referencingTables;
-
-    private readonly IEnumerable<IEnumerable<IColumn>> _referencingColumns;
-
-    private readonly IEnumerable<ITable> _referencedTables;
-
-    private readonly IEnumerable<IEnumerable<IColumn>> _referencedColumns;
+    private readonly IEnumerable<IForeignKey> _foreignKeys;
 
     public RandomForeignKeysCollection()
         : this(Random.Shared) { }
 
     public RandomForeignKeysCollection(Random random)
-        : this(new RandomUShort(new MinUshort(), new UShort(10), random), random) { }
+        : this(new RandomUShort(new UShort(1), new UShort(10), random), random) { }
 
     public RandomForeignKeysCollection(INumber<ushort> count)
         : this(count, Random.Shared) { }
 
     public RandomForeignKeysCollection(INumber<ushort> count, Random random)
-        : this(
-            count,
-            new RandomTablesCollection(count, random),
-            Enumerable
-                .Repeat(0, count.NumberValue)
-                .Select(_ => new RandomColumnsCollection(count, random)),
-            new RandomTablesCollection(count, random),
-            Enumerable
-                .Repeat(0, count.NumberValue)
-                .Select(_ => new RandomColumnsCollection(count, random))
-        )
-    { }
+        : this(Generate(count, random)) { }
 
     public RandomForeignKeysCollection(
         INumber<ushort> count,
@@ -52,17 +33,41 @@ public sealed record RandomForeignKeysCollection : IEnumerable<IForeignKey>
         RandomTablesCollection randomReferencedTables,
         IEnumerable<RandomColumnsCollection> randomReferencedColumns
     )
-        // Stryker disable once linq
         : this(
-            count,
-            randomReferencingTables,
-            randomReferencingColumns.Cast<IEnumerable<IColumn>>(),
-            randomReferencedTables,
-            randomReferencedColumns.AsEnumerable()
+            Zip(
+                count,
+                randomReferencingTables,
+                randomReferencingColumns,
+                randomReferencedTables,
+                randomReferencedColumns
+            )
         )
     { }
 
-    private RandomForeignKeysCollection(
+    private RandomForeignKeysCollection(IEnumerable<IForeignKey> foreignKeys)
+    {
+        _foreignKeys = foreignKeys;
+    }
+
+    public IEnumerator<IForeignKey> GetEnumerator()
+    {
+        return _foreignKeys.GetEnumerator();
+    }
+
+    IEnumerator IEnumerable.GetEnumerator()
+    {
+        return GetEnumerator();
+    }
+
+    private static IEnumerable<IForeignKey> Generate(INumber<ushort> count, Random random)
+    {
+        for (int i = 0; i < count.NumberValue; i++)
+        {
+            yield return new RandomForeignKey(random);
+        }
+    }
+
+    private static IEnumerable<IForeignKey> Zip(
         INumber<ushort> count,
         IEnumerable<ITable> referencingTables,
         IEnumerable<IEnumerable<IColumn>> referencingColumns,
@@ -70,34 +75,28 @@ public sealed record RandomForeignKeysCollection : IEnumerable<IForeignKey>
         IEnumerable<IEnumerable<IColumn>> referencedColumns
     )
     {
-        _count = count;
-        _referencingTables = referencingTables;
-        _referencingColumns = referencingColumns;
-        _referencedTables = referencedTables;
-        _referencedColumns = referencedColumns;
-    }
-
-    public IEnumerator<IForeignKey> GetEnumerator()
-    {
         using IEnumerator<ITable> referencingTablesEnumerator =
-            _referencingTables.GetEnumerator();
+            referencingTables.GetEnumerator();
 
         using IEnumerator<IEnumerable<IColumn>> referencingColumnsEnumerator =
-            _referencingColumns.GetEnumerator();
+            referencingColumns.GetEnumerator();
 
         using IEnumerator<ITable> referencedTablesEnumerator =
-            _referencedTables.GetEnumerator();
+            referencedTables.GetEnumerator();
 
         using IEnumerator<IEnumerable<IColumn>> referencedColumnsEnumerator =
-            _referencedColumns.GetEnumerator();
+            referencedColumns.GetEnumerator();
 
-        for (int i = 0; i < _count.NumberValue; i++)
+        for (int i = 0; i < count.NumberValue; i++)
         {
             yield return !referencingTablesEnumerator.MoveNext()
             || !referencingColumnsEnumerator.MoveNext()
             || !referencedTablesEnumerator.MoveNext()
             || !referencedColumnsEnumerator.MoveNext()
-                ? throw new ArgumentException()
+                ? throw new ArgumentException(
+                    "Fewer tables or columns than count.",
+                    nameof(count)
+                )
                 : new RandomForeignKey(
                     referencingTablesEnumerator.Current,
                     referencingColumnsEnumerator.Current,
@@ -107,9 +106,9 @@ public sealed record RandomForeignKeysCollection : IEnumerable<IForeignKey>
         }
     }
 
-    IEnumerator IEnumerable.GetEnumerator()
+    public bool Equals(RandomForeignKeysCollection? other)
     {
-        return GetEnumerator();
+        throw new NotSupportedException();
     }
 
     public override int GetHashCode()

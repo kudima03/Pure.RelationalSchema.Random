@@ -6,14 +6,18 @@ using Pure.RelationalSchema.HashCodes;
 
 namespace Pure.RelationalSchema.Random.Tests;
 
+using Random = System.Random;
+
 public sealed record RandomColumnTypesCollectionTests
 {
     [Fact]
-    public void DefaultConstructorProduceLessThan100Values()
+    public void DefaultConstructorProduce1To9Values()
     {
-        IEnumerable<IColumnType> randoms = new RandomColumnTypesCollection();
+        IEnumerable<int> counts = Enumerable
+            .Range(0, 300)
+            .Select(_ => new RandomColumnTypesCollection().Count());
 
-        Assert.True(randoms.Count() < 10);
+        Assert.Equal(Enumerable.Range(1, 9), counts.Distinct().Order());
     }
 
     [Fact]
@@ -89,6 +93,39 @@ public sealed record RandomColumnTypesCollectionTests
         );
 
         _ = Assert.Throws<ArgumentException>(() => randomColumnTypes.Count());
+    }
+
+    [Fact]
+    public void ProduceNamesOf1To9Symbols()
+    {
+        IEnumerable<int> lengths = Enumerable
+            .Range(0, 100)
+            .SelectMany(seed => new RandomColumnTypesCollection(new Random(seed)))
+            .Select(x => x.Name.TextValue.Length);
+
+        Assert.Equal(Enumerable.Range(1, 9), lengths.Distinct().Order());
+    }
+
+    [Fact]
+    public void ProduceEmptyCollectionFromZeroCount()
+    {
+        Assert.Empty(new RandomColumnTypesCollection(new UShort(0)));
+    }
+
+    [Fact]
+    public void ThrowsExceptionOnEquals()
+    {
+        _ = Assert.Throws<NotSupportedException>(() =>
+            new RandomColumnTypesCollection().Equals(new RandomColumnTypesCollection())
+        );
+    }
+
+    [Fact]
+    public void ThrowsExceptionOnEqualsWithAnotherType()
+    {
+        _ = Assert.Throws<NotSupportedException>(() =>
+            new RandomColumnTypesCollection().Equals(new object())
+        );
     }
 
     [Fact]

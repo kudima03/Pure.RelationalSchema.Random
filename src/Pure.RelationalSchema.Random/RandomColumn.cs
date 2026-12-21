@@ -1,6 +1,4 @@
 using Pure.Primitives.Abstractions.String;
-using Pure.Primitives.Number;
-using Pure.Primitives.Random.Number;
 using Pure.Primitives.Random.String;
 using Pure.RelationalSchema.Abstractions.Column;
 using Pure.RelationalSchema.Abstractions.ColumnType;
@@ -15,20 +13,13 @@ public sealed record RandomColumn : IColumn
         : this(Random.Shared) { }
 
     public RandomColumn(Random random)
-        : this(
-            new RandomString(
-                new RandomUShort(new MinUshort(), new UShort(10), random),
-                random
-            ),
-            new RandomColumnType(random)
-        )
-    { }
+        : this(new RandomName(random), new RandomColumnType(random)) { }
 
     public RandomColumn(RandomColumnType type)
         : this(type, Random.Shared) { }
 
     public RandomColumn(RandomColumnType type, Random random)
-        : this(new RandomString(random), type) { }
+        : this(new RandomName(random), type) { }
 
     public RandomColumn(RandomString name)
         : this(name, Random.Shared) { }
@@ -48,6 +39,11 @@ public sealed record RandomColumn : IColumn
     public IString Name { get; }
 
     public IColumnType Type { get; }
+
+    public bool Equals(RandomColumn? other)
+    {
+        throw new NotSupportedException();
+    }
 
     public override int GetHashCode()
     {

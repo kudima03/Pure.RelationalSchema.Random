@@ -1,6 +1,4 @@
 using Pure.Primitives.Abstractions.String;
-using Pure.Primitives.Number;
-using Pure.Primitives.Random.Number;
 using Pure.Primitives.Random.String;
 using Pure.RelationalSchema.Abstractions.ForeignKey;
 using Pure.RelationalSchema.Abstractions.Schema;
@@ -20,15 +18,7 @@ public sealed record RandomSchema : ISchema
         : this(Random.Shared) { }
 
     public RandomSchema(Random random)
-        : this(
-            new RandomString(
-                new RandomUShort(new MinUshort(), new UShort(10), random),
-                random
-            ),
-            new RandomTablesCollection(random),
-            new RandomForeignKeysCollection(random)
-        )
-    { }
+        : this(new RandomTablesCollection(random), random) { }
 
     public RandomSchema(RandomString name)
         : this(name, Random.Shared) { }
@@ -43,7 +33,8 @@ public sealed record RandomSchema : ISchema
         : this(randomTables, Random.Shared) { }
 
     public RandomSchema(RandomTablesCollection randomTables, Random random)
-        : this(new RandomString(random), randomTables, random) { }
+        // Stryker disable once linq
+        : this(new RandomName(random), randomTables.AsEnumerable(), random) { }
 
     public RandomSchema(
         RandomTablesCollection randomTables,
@@ -56,33 +47,21 @@ public sealed record RandomSchema : ISchema
         RandomForeignKeysCollection randomForeignKeys,
         Random random
     )
-        : this(new RandomString(random), randomTables, randomForeignKeys) { }
-
-    public RandomSchema(RandomForeignKeysCollection randomForeignKeys)
-        : this(randomForeignKeys, Random.Shared) { }
-
-    public RandomSchema(RandomForeignKeysCollection randomForeignKeys, Random random)
-        : this(new RandomTablesCollection(random), randomForeignKeys, random) { }
-
-    public RandomSchema(
-        RandomString randomName,
-        RandomForeignKeysCollection randomForeignKeys
-    )
-        : this(randomName, randomForeignKeys, Random.Shared) { }
-
-    public RandomSchema(
-        RandomString randomName,
-        RandomForeignKeysCollection randomForeignKeys,
-        Random random
-    )
-        : this(randomName, new RandomTablesCollection(random), randomForeignKeys) { }
+        // Stryker disable once linq
+        : this(
+            new RandomName(random),
+            randomTables.AsEnumerable(),
+            randomForeignKeys.AsEnumerable()
+        )
+    { }
 
     public RandomSchema(
         RandomString name,
         RandomTablesCollection randomTables,
         Random random
     )
-        : this(name, randomTables, new RandomForeignKeysCollection(random)) { }
+        // Stryker disable once linq
+        : this(name, randomTables.AsEnumerable(), random) { }
 
     public RandomSchema(
         RandomString name,
@@ -91,6 +70,9 @@ public sealed record RandomSchema : ISchema
     )
         // Stryker disable once linq
         : this(name, tables.AsEnumerable(), foreignKeys.AsEnumerable()) { }
+
+    internal RandomSchema(IString name, IEnumerable<ITable> tables, Random random)
+        : this(name, new RandomRelatedTables(tables, random)) { }
 
     internal RandomSchema(
         IString name,
@@ -101,6 +83,14 @@ public sealed record RandomSchema : ISchema
             name,
             new Lazy<IEnumerable<ITable>>(tables.ToArray),
             new Lazy<IEnumerable<IForeignKey>>(foreignKeys.ToArray)
+        )
+    { }
+
+    private RandomSchema(IString name, RandomRelatedTables relatedTables)
+        : this(
+            name,
+            new Lazy<IEnumerable<ITable>>(() => relatedTables.Tables),
+            new Lazy<IEnumerable<IForeignKey>>(() => relatedTables.ForeignKeys)
         )
     { }
 
@@ -120,6 +110,11 @@ public sealed record RandomSchema : ISchema
     public IEnumerable<ITable> Tables => _tables.Value;
 
     public IEnumerable<IForeignKey> ForeignKeys => _foreignKeys.Value;
+
+    public bool Equals(RandomSchema? other)
+    {
+        throw new NotSupportedException();
+    }
 
     public override int GetHashCode()
     {

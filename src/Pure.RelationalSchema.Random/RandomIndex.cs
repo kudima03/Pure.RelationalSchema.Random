@@ -12,7 +12,7 @@ public sealed record RandomIndex : IIndex
     private readonly Lazy<IEnumerable<IColumn>> _lazyColumns;
 
     public RandomIndex()
-        : this(new Random()) { }
+        : this(Random.Shared) { }
 
     public RandomIndex(Random random)
         : this(new RandomBool(random), new RandomColumnsCollection(random)) { }
@@ -35,6 +35,11 @@ public sealed record RandomIndex : IIndex
     public IBool IsUnique { get; }
 
     public IEnumerable<IColumn> Columns => _lazyColumns.Value;
+
+    public bool Equals(RandomIndex? other)
+    {
+        throw new NotSupportedException();
+    }
 
     public override int GetHashCode()
     {

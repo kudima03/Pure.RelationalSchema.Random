@@ -11,13 +11,13 @@ using Random = System.Random;
 public sealed record RandomColumnTests
 {
     [Fact]
-    public void DefaultConstructorProduceNameLessThan100Symbols()
+    public void DefaultConstructorProduceNameOf1To9Symbols()
     {
-        IEnumerable<IColumn> randoms = Enumerable
-            .Range(0, 100)
-            .Select(_ => new RandomColumn());
+        IEnumerable<int> lengths = Enumerable
+            .Range(0, 300)
+            .Select(_ => new RandomColumn().Name.TextValue.Length);
 
-        Assert.True(randoms.All(x => x.Name.TextValue.Length < 10));
+        Assert.Equal(Enumerable.Range(1, 9), lengths.Distinct().Order());
     }
 
     [Fact]
@@ -113,6 +113,57 @@ public sealed record RandomColumnTests
                 .Select(x => new ColumnHash(x))
                 .Distinct(new DeterminedHashEqualityComparer())
                 .Count()
+        );
+    }
+
+    [Fact]
+    public void ProduceNamesOf1To9SymbolsFromRandom()
+    {
+        IColumn[] columns =
+        [
+            .. Enumerable
+                .Range(0, 300)
+                .Select(seed => new RandomColumn(new Random(seed))),
+        ];
+
+        Assert.Equal(
+            Enumerable.Range(1, 9),
+            columns.Select(x => x.Name.TextValue.Length).Distinct().Order()
+        );
+        Assert.Equal(
+            Enumerable.Range(1, 9),
+            columns.Select(x => x.Type.Name.TextValue.Length).Distinct().Order()
+        );
+    }
+
+    [Fact]
+    public void ProduceNameOf1To9SymbolsFromColumnType()
+    {
+        IEnumerable<int> lengths = Enumerable
+            .Range(0, 300)
+            .Select(seed =>
+                new RandomColumn(new RandomColumnType(), new Random(seed))
+                    .Name
+                    .TextValue
+                    .Length
+            );
+
+        Assert.Equal(Enumerable.Range(1, 9), lengths.Distinct().Order());
+    }
+
+    [Fact]
+    public void ThrowsExceptionOnEquals()
+    {
+        _ = Assert.Throws<NotSupportedException>(() =>
+            new RandomColumn().Equals(new RandomColumn())
+        );
+    }
+
+    [Fact]
+    public void ThrowsExceptionOnEqualsWithAnotherType()
+    {
+        _ = Assert.Throws<NotSupportedException>(() =>
+            new RandomColumn().Equals(new object())
         );
     }
 

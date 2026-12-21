@@ -1,6 +1,4 @@
 using Pure.Primitives.Abstractions.String;
-using Pure.Primitives.Number;
-using Pure.Primitives.Random.Number;
 using Pure.Primitives.Random.String;
 using Pure.RelationalSchema.Abstractions.Column;
 using Pure.RelationalSchema.Abstractions.Index;
@@ -20,8 +18,7 @@ public sealed record RandomTable : ITable
         : this(Random.Shared) { }
 
     public RandomTable(Random random)
-        : this(new RandomColumnsCollection(random), new RandomIndexesCollection(random))
-    { }
+        : this(new RandomColumnsCollection(random), random) { }
 
     public RandomTable(
         RandomColumnsCollection randomColumns,
@@ -33,26 +30,29 @@ public sealed record RandomTable : ITable
         : this(randomColumns, Random.Shared) { }
 
     public RandomTable(RandomColumnsCollection randomColumns, Random random)
-        : this(randomColumns, new RandomIndexesCollection(random), random) { }
+        // Stryker disable once linq
+        : this(new RandomName(random), randomColumns.AsEnumerable(), random) { }
 
     public RandomTable(RandomIndexesCollection randomIndexes)
         : this(randomIndexes, Random.Shared) { }
 
     public RandomTable(RandomIndexesCollection randomIndexes, Random random)
-        : this(new RandomColumnsCollection(random), randomIndexes, random) { }
+        : this(
+            new RandomName(random),
+            new Lazy<IEnumerable<IIndex>>(randomIndexes.ToArray)
+        )
+    { }
 
     public RandomTable(
         RandomColumnsCollection randomColumns,
         RandomIndexesCollection randomIndexes,
         Random random
     )
+        // Stryker disable once linq
         : this(
-            new RandomString(
-                new RandomUShort(new MinUshort(), new UShort(10), random),
-                random
-            ),
-            randomColumns,
-            randomIndexes
+            new RandomName(random),
+            randomColumns.AsEnumerable(),
+            randomIndexes.AsEnumerable()
         )
     { }
 
@@ -64,6 +64,9 @@ public sealed record RandomTable : ITable
         // Stryker disable once linq
         : this(randomName, randomColumns.AsEnumerable(), randomIndexes.AsEnumerable()) { }
 
+    internal RandomTable(IString name, IEnumerable<IColumn> columns, Random random)
+        : this(name, new Lazy<IEnumerable<IColumn>>(columns.ToArray), random) { }
+
     internal RandomTable(
         IString name,
         IEnumerable<IColumn> columns,
@@ -73,6 +76,32 @@ public sealed record RandomTable : ITable
             name,
             new Lazy<IEnumerable<IColumn>>(columns.ToArray),
             new Lazy<IEnumerable<IIndex>>(indexes.ToArray)
+        )
+    { }
+
+    private RandomTable(
+        IString name,
+        Lazy<IEnumerable<IColumn>> lazyColumns,
+        Random random
+    )
+        : this(
+            name,
+            lazyColumns,
+            new Lazy<IEnumerable<IIndex>>(() =>
+                new RandomTableIndexes(lazyColumns.Value, random).ToArray()
+            )
+        )
+    { }
+
+    private RandomTable(IString name, Lazy<IEnumerable<IIndex>> lazyIndexes)
+        : this(
+            name,
+            new Lazy<IEnumerable<IColumn>>(() =>
+                [.. lazyIndexes
+                    .Value.SelectMany(x => x.Columns)
+                    .DistinctBy(x => x.Name.TextValue, StringComparer.Ordinal)]
+            ),
+            lazyIndexes
         )
     { }
 
@@ -92,6 +121,11 @@ public sealed record RandomTable : ITable
     public IEnumerable<IColumn> Columns => _lazyColumns.Value;
 
     public IEnumerable<IIndex> Indexes => _lazyIndexes.Value;
+
+    public bool Equals(RandomTable? other)
+    {
+        throw new NotSupportedException();
+    }
 
     public override int GetHashCode()
     {
